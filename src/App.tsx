@@ -15,29 +15,14 @@ import { hamtaPrylar } from "./api/prylar.ts";
 import { toggleFavorit } from "./utils/favoriter.ts";
 import { filtreraPrylar, tomtFilter } from "./utils/filter.ts";
 import type { Filter as FilterTyp, Hamtning } from "./types.ts";
+import { useLocalStorage } from "./hooks/useLocalStorage.ts";
+import { usePrylar } from "./hooks/usePrylar.ts";
+import { LanProvider } from "./context/LanContext.tsx";
 
 export default function App() {
-  const [favoriter, setFavoriter] = useState<number[]>([]);
+  const [favoriter, setFavoriter] = useLocalStorage<number[]>("favoriter", []);
   const [filter, setFilter] = useState<FilterTyp>(tomtFilter);
-  const [hamtning, setHamtning] = useState<Hamtning>({ status: "laddar" });
-  const [forsok, setForsok] = useState(0);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    hamtaPrylar(controller.signal)
-      .then((prylar) => setHamtning({ status: "klar", prylar }))
-      .catch((err: unknown) => {
-        if (err instanceof DOMException && err.name === "AbortError") return;
-        const meddelande = err instanceof Error ? err.message : "Något gick fel";
-        setHamtning({ status: "fel", meddelande });
-      });
-    return () => controller.abort();
-  }, [forsok]);
-
-  function forsokIgen() {
-    setHamtning({ status: "laddar" });
-    setForsok(forsok + 1);
-  }
+  const { hamtning, forsokIgen } = usePrylar();
 
   function innehall() {
     if (hamtning.status === "laddar") return <Laddar />;
@@ -61,16 +46,18 @@ export default function App() {
   }
 
   return (
-    <Layout antalFavoriter={favoriter.length}>
-      {innehall()}
-      <Lanelista />
-      <Card rubrik="Så funkar det">
-        <ol>
-          <li>Hitta en pryl hos en granne.</li>
-          <li>Tryck på Låna.</li>
-          <li>Hämta, använd och lämna tillbaka.</li>
-        </ol>
-      </Card>
-    </Layout>
+    <LanProvider>
+      <Layout antalFavoriter={favoriter.length}>
+        {innehall()}
+        <Lanelista />
+        <Card rubrik="Så funkar det">
+          <ol>
+            <li>Hitta en pryl hos en granne.</li>
+            <li>Tryck på Låna.</li>
+            <li>Hämta, använd och lämna tillbaka.</li>
+          </ol>
+        </Card>
+      </Layout>
+    </LanProvider>
   );
 }
